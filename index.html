@@ -12,13 +12,9 @@
    PICTURE: 문항 이미지(시험지)와 그 아래 ①~⑤ 마킹 줄이 화면의 주인공
    COLOUR+TYPE: 흰 종이 + 쪽빛 지배색 + 단청 주홍 강조 / Gowun Batang 제목 + IBM Plex Sans KR 본문
    LAYOUT: 한 열, 폰 우선. 위 상태줄 · 가운데 시험지 · 아래 고정 마킹 줄 */
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0e1324);--paper:light-dark(#ffffff,#161c33);--ink:light-dark(#151a2d,#e8ebf6);
- --mute:light-dark(#5d6378,#a3aac2);--line:light-dark(#d9dceb,#2b3352);
- --indigo:light-dark(#1f3a8a,#8fa8ff);--indigo-bg:light-dark(#1f3a8a,#1b2756);--on-indigo:#ffffff;
- --tint:light-dark(#eef1fb,#1a2244);--red:light-dark(#d1402a,#ff7b66);--red-tint:light-dark(#fdeceb,#3a1c1c);
- --ok:light-dark(#1f3a8a,#8fa8ff);--gold:#f2b632}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffffff;--paper:#ffffff;--ink:#151a2d;--mute:#5d6378;--line:#d9dceb;--indigo:#1f3a8a;--indigo-bg:#1f3a8a;--tint:#eef1fb;--red:#d1402a;--red-tint:#fdeceb;--ok:#1f3a8a;--on-indigo:#ffffff;--gold:#f2b632}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1324;--paper:#161c33;--ink:#e8ebf6;--mute:#a3aac2;--line:#2b3352;--indigo:#8fa8ff;--indigo-bg:#1b2756;--tint:#1a2244;--red:#ff7b66;--red-tint:#3a1c1c;--ok:#8fa8ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1324;--paper:#161c33;--ink:#e8ebf6;--mute:#a3aac2;--line:#2b3352;--indigo:#8fa8ff;--indigo-bg:#1b2756;--tint:#1a2244;--red:#ff7b66;--red-tint:#3a1c1c;--ok:#8fa8ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Gowun Batang",serif;line-height:1.15;margin:0;text-wrap:balance}
@@ -117,8 +113,9 @@ button{cursor:pointer;border:0;background:none}
 .erow span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .status{border-radius:10px;padding:10px 12px;background:var(--tint);font-size:14px;margin-top:12px}
 .status.bad{background:var(--red-tint)}
-textarea.code{width:100%;min-height:80px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper)}
-.field{width:100%;max-width:340px;font-size:20px;padding:12px 14px;border:2px solid var(--indigo);border-radius:12px;background:var(--paper);letter-spacing:.08em}
+textarea.code{width:100%;min-height:80px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.field{width:100%;max-width:340px;font-size:20px;padding:12px 14px;border:2px solid var(--indigo);border-radius:12px;background:var(--paper);letter-spacing:.08em;color:var(--ink);-webkit-text-fill-color:var(--ink);caret-color:var(--indigo);opacity:1}
+.field::placeholder{color:var(--mute);-webkit-text-fill-color:var(--mute);opacity:1}
 .login{min-height:100vh;display:flex;flex-direction:column;justify-content:center}
 .dlg p{margin:0 0 14px}
 /* 학습하기 */
