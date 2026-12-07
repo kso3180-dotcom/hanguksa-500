@@ -404,6 +404,7 @@ def split_section(raw, n, texts):
 
 
 external = {}
+ASR_DIR = os.environ.get("ASR_MODEL_DIR")  # SenseVoice 모델 폴더가 있으면 음성 인식으로 정렬
 if AUDIO_DIR:
     import glob
     for k, name in enumerate(SECTION_NAMES):
@@ -412,7 +413,17 @@ if AUDIO_DIR:
             raise SystemExit(f"{AUDIO_DIR}/{k:02d}.* ({name}) 파일이 없습니다.")
         idx = [j for j, sg in enumerate(segs) if sg["sec"] == k and sg["voice"]]
         print(f"{k:02d} {name}: {len(idx)}문장")
-        for j, p in zip(idx, split_section(load_pcm(fs[0]), len(idx), [segs[j]["text"] for j in idx])):
+        texts = [segs[j]["text"] for j in idx]
+        raw = load_pcm(fs[0])
+        if ASR_DIR:
+            import align
+            pieces, rep = align.split(raw, SR, texts, [est(t, segs[j]["voice"]) for t, j in zip(texts, idx)], ASR_DIR)
+            for sim, t, h in rep:
+                if sim < 0.6:
+                    print(f"  확인 필요({sim:.2f}): {t[:28]}  ←  인식: {h[:40]}")
+        else:
+            pieces = split_section(raw, len(idx), texts)
+        for j, p in zip(idx, pieces):
             external[j] = p
 
 if "--script-only" in sys.argv:

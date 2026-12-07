@@ -33,4 +33,9 @@ python3 build.py --audio-dir 음성폴더
 ```
 
 - 대본을 고친 뒤 `narration_script.txt`를 다시 만들려면 `python3 build.py --script-only`를 실행합니다.
-- "길이가 어긋나 보입니다" 경고가 나온 문장은 영상에서 싱크를 확인해 주세요.
+- 쉼 길이만으로 자르면 문장 안의 쉼 때문에 어긋날 수 있습니다. 음성 인식 모델(SenseVoice)을 받아 두고
+  `ASR_MODEL_DIR=모델폴더 python3 build.py --audio-dir 음성폴더`로 실행하면, 받아 적은 글자를 대본과 맞춰 문장 위치를 찾습니다(`align.py`).
+  - 모델: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+  - 필요한 패키지: `pip install "sherpa-onnx<1.13" numpy`
+- "확인 필요" 또는 "길이가 어긋나 보입니다"가 나온 문장은 영상에서 싱크를 확인해 주세요.
+- 음성 서비스가 문장을 두 번 읽은 곳이 있으면 그 구간을 먼저 잘라 내야 합니다(예: `ffmpeg -i 08.mp3 -af "aselect='not(between(t,29.6,37.0))',asetpts=N/SR/TB" 08.wav`).
