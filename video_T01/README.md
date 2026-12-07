@@ -19,3 +19,18 @@ python3 build.py             # 음성 포함 최종본 (Google Cloud TTS 키 필
 - 필요한 것: ffmpeg, 한글 폰트(Noto Sans CJK KR)
 - 음성: 기본은 여성 목소리입니다(`ko-KR-Chirp3-HD-Aoede`, `en-US-Chirp3-HD-Aoede`). 환경 변수 `VOICE_KO`, `VOICE_EN`, `TTS_RATE`로 바꿀 수 있습니다.
 - API 키는 코드에 넣지 않습니다. 클라우드 환경의 Network secrets에 `texttospeech.googleapis.com` 호스트, `X-Goog-Api-Key` 헤더로 등록합니다.
+
+## 외부 음성 파일로 만들기 (API 키 없이)
+
+1. `narration_script.txt`를 열어 장별로 음성을 만듭니다. 클로바더빙·타입캐스트 같은 서비스를 쓰거나 직접 녹음해도 됩니다.
+   - 파일 12개: `00.mp3`(오프닝), `01.mp3`~`10.mp3`(표현), `11.mp3`(마무리). wav·m4a도 됩니다.
+   - 한 줄이 한 문장입니다. 문장 사이에는 **0.5초 이상** 쉬어 주세요. 이 쉼을 기준으로 잘라 장면에 맞춥니다.
+   - 줄 순서와 개수를 바꾸지 마세요. `[EN]` 줄은 영어 예문입니다.
+2. 파일들을 한 폴더에 모아 실행합니다.
+
+```bash
+python3 build.py --audio-dir 음성폴더
+```
+
+- 대본을 고친 뒤 `narration_script.txt`를 다시 만들려면 `python3 build.py --script-only`를 실행합니다.
+- "길이가 어긋나 보입니다" 경고가 나온 문장은 영상에서 싱크를 확인해 주세요.

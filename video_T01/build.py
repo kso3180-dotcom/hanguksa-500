@@ -272,8 +272,11 @@ def s_next():
 segs = []
 
 
+SEC = [0]
+
+
 def add(slide, voice, text, cap=None, pre=0.0, post=0.35, slide_key=None):
-    segs.append(dict(slide=slide, key=slide_key, voice=voice, text=text, cap=cap, pre=pre, post=post))
+    segs.append(dict(slide=slide, key=slide_key, voice=voice, text=text, cap=cap, pre=pre, post=post, sec=SEC[0]))
 
 
 cover = lambda: s_cover()
@@ -282,6 +285,7 @@ for t in OPENING:
     add(cover, "ko", t, cap=t, slide_key="cover")
 
 for i, e in enumerate(EXPRESSIONS):
+    SEC[0] = i + 1
     ex = (lambda i=i, e=e: s_expr(i, e))
     first = True
     for t in e["narr"]:
@@ -295,6 +299,7 @@ for i, e in enumerate(EXPRESSIONS):
     add((lambda i=i, e=e: s_mistake(i, e, True)), "en", e.get("right_tts", e["right"]),
         post=2.4 if e.get("note") else 1.6, slide_key=f"m{i}b")
 
+SEC[0] = 11
 hl_map = [None, [0, 1], [2, 3], [5, 6]]
 for t, hl in zip(CLOSING_SUMMARY, hl_map):
     add((lambda hl=hl: s_summary(hl)), "ko", t, cap=t, pre=0.6 if hl is None else 0, slide_key=f"sum{hl}")
@@ -335,6 +340,85 @@ def est(text, voice):
     return len(text) / (7.0 if voice == "ko" else 14.0)
 
 
+# ---------- 외부 음성 파일 ----------
+# --audio-dir DIR : DIR/00.* ~ 11.* (장별 음성 파일 12개)를 문장 사이 쉼으로 잘라 세그먼트에 맞춤
+SECTION_NAMES = ["오프닝"] + [f"표현 {i:02d}" for i in range(1, 11)] + ["마무리"]
+AUDIO_DIR = sys.argv[sys.argv.index("--audio-dir") + 1] if "--audio-dir" in sys.argv else None
+
+
+def write_script_txt(path):
+    with open(path, "w") as f:
+        f.write(f"{TITLE} - 내레이션 대본 (장별 음성 파일 12개)\n")
+        f.write("파일 이름: 00.mp3(오프닝), 01.mp3~10.mp3(표현), 11.mp3(마무리)\n")
+        f.write("한 줄 = 한 문장입니다. 문장 사이에 0.5초 이상 쉼을 넣어 주세요.\n")
+        f.write("[EN] 줄은 영어 예문입니다(영어 목소리로 읽으면 더 좋습니다).\n")
+        for k, name in enumerate(SECTION_NAMES):
+            f.write(f"\n===== {k:02d}.mp3 ({name}) =====\n")
+            for sg in segs:
+                if sg["sec"] == k and sg["voice"]:
+                    f.write(("[EN] " if sg["voice"] == "en" else "") + sg["text"] + "\n")
+
+
+def load_pcm(path):
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-ac", "1", "-ar", str(SR),
+                          "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    return raw
+
+
+def split_section(raw, n, texts):
+    """가장 긴 쉼 n-1곳에서 잘라 n개 조각으로 나눈다."""
+    import array
+    a = array.array("h", raw)
+    win = int(SR * 0.02)
+    lv = [max(abs(x) for x in a[i:i + win]) if a[i:i + win] else 0 for i in range(0, len(a), win)]
+    peak = max(lv) or 1
+    th = peak * 0.04
+    voiced = [v > th for v in lv]
+    first = voiced.index(True); last = len(voiced) - 1 - voiced[::-1].index(True)
+    gaps, i = [], first
+    while i <= last:
+        if not voiced[i]:
+            j = i
+            while j <= last and not voiced[j]:
+                j += 1
+            gaps.append((j - i, i, j))
+            i = j
+        else:
+            i += 1
+    if len(gaps) < n - 1:
+        raise SystemExit(f"쉼이 {len(gaps)}곳뿐이라 {n}문장으로 나눌 수 없습니다. 문장 사이 쉼을 늘려 주세요.")
+    cuts = sorted(gaps, key=lambda g: -g[0])[:n - 1]
+    cuts.sort(key=lambda g: g[1])
+    bounds = [first] + [x for g in cuts for x in (g[1], g[2])] + [last + 1]
+    pieces = []
+    for k in range(n):
+        s0 = max(0, bounds[2 * k] - 2) * win; s1 = min(len(lv), bounds[2 * k + 1] + 3) * win
+        pieces.append(raw[s0 * 2:s1 * 2])
+    # 길이 비율 점검(글자 수와 크게 어긋나면 경고)
+    tot_t = sum(len(t) for t in texts); tot_a = sum(len(p) for p in pieces)
+    for t, p in zip(texts, pieces):
+        r = (len(p) / tot_a) / (len(t) / tot_t)
+        if r < 0.4 or r > 2.5:
+            print(f"  경고: 길이가 어긋나 보입니다 → {t[:30]}")
+    return pieces
+
+
+external = {}
+if AUDIO_DIR:
+    import glob
+    for k, name in enumerate(SECTION_NAMES):
+        fs = sorted(glob.glob(os.path.join(AUDIO_DIR, f"{k:02d}.*")))
+        if not fs:
+            raise SystemExit(f"{AUDIO_DIR}/{k:02d}.* ({name}) 파일이 없습니다.")
+        idx = [j for j, sg in enumerate(segs) if sg["sec"] == k and sg["voice"]]
+        print(f"{k:02d} {name}: {len(idx)}문장")
+        for j, p in zip(idx, split_section(load_pcm(fs[0]), len(idx), [segs[j]["text"] for j in idx])):
+            external[j] = p
+
+if "--script-only" in sys.argv:
+    write_script_txt(os.path.join(HERE, "narration_script.txt"))
+    raise SystemExit("narration_script.txt 작성 완료")
+
 # ---------- 조립 ----------
 pcm = bytearray()
 concat = []
@@ -355,7 +439,9 @@ def tc(s):
 rendered = {}
 for n, sg in enumerate(segs):
     if sg["voice"]:
-        if PREVIEW:
+        if n in external:
+            clip = external[n]
+        elif PREVIEW:
             clip = silence(est(sg["text"], sg["voice"]))
         else:
             v = VOICE_KO if sg["voice"] == "ko" else VOICE_EN
